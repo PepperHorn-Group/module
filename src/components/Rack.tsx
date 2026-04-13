@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 import { MidiStatus } from './MidiStatus'
+import { MidiSettingsButton } from './MidiSettingsButton'
 import { UserMenu } from './UserMenu'
 import { useStore } from '../state/useStore'
 
@@ -80,6 +81,7 @@ export function Rack({ children }: RackProps) {
           </button>
           <div className="rack-brand-status flex items-center gap-2">
             <MidiStatus />
+            <MidiSettingsButton />
             <UserMenu />
           </div>
         </div>
