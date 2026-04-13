@@ -77,6 +77,13 @@ describe('cloneProfile', () => {
     expect(b.id).toBe('abc')
     expect(b.name).toBe('Test')
   })
+
+  it('produces a deep copy — mutations to targets do not leak', () => {
+    const a = defaultProfile()
+    const b = cloneProfile(a)
+    b.targets.modTargetParam = 'masterVolume'
+    expect(a.targets.modTargetParam).toBe('fxChorusDepth')
+  })
 })
 
 describe('freshDefaults', () => {
@@ -107,6 +114,24 @@ describe('isValidProfile', () => {
   it('rejects missing mappings.sustain', () => {
     const p = defaultProfile() as unknown as { mappings: Record<string, unknown> }
     delete p.mappings.sustain
+    expect(isValidProfile(p)).toBe(false)
+  })
+
+  it('rejects arrays where objects are expected', () => {
+    const p = defaultProfile() as unknown as { mappings: unknown }
+    p.mappings = []
+    expect(isValidProfile(p)).toBe(false)
+  })
+
+  it('rejects mapping rows missing the enabled field', () => {
+    const p = defaultProfile()
+    delete (p.mappings.sustain as Partial<typeof p.mappings.sustain>).enabled
+    expect(isValidProfile(p)).toBe(false)
+  })
+
+  it('rejects when targets is an array', () => {
+    const p = defaultProfile() as unknown as { targets: unknown }
+    p.targets = []
     expect(isValidProfile(p)).toBe(false)
   })
 })

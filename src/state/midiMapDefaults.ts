@@ -88,16 +88,25 @@ export function freshDefaults(): {
 
 export function isValidProfile(value: unknown): value is MidiProfile {
   if (value === null || typeof value !== 'object') return false
+  if (Array.isArray(value)) return false
   const p = value as Record<string, unknown>
   if (typeof p.id !== 'string') return false
   if (typeof p.name !== 'string') return false
   if (typeof p.bendRangeSemitones !== 'number') return false
   if (typeof p.createdAt !== 'number') return false
-  if (!p.mappings || typeof p.mappings !== 'object') return false
-  if (!p.targets || typeof p.targets !== 'object') return false
+  if (!p.mappings || typeof p.mappings !== 'object' || Array.isArray(p.mappings)) return false
+  if (!p.targets || typeof p.targets !== 'object' || Array.isArray(p.targets)) return false
   const mappings = p.mappings as Record<string, unknown>
   for (const id of ALL_DEST_IDS) {
-    if (!mappings[id] || typeof mappings[id] !== 'object') return false
+    const m = mappings[id]
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return false
+    const mObj = m as Record<string, unknown>
+    if (typeof mObj.destId !== 'string') return false
+    if (typeof mObj.enabled !== 'boolean') return false
+    if (!mObj.source || typeof mObj.source !== 'object' || Array.isArray(mObj.source)) return false
   }
+  const targets = p.targets as Record<string, unknown>
+  if (typeof targets.modTargetParam !== 'string') return false
+  if (typeof targets.atTargetParam !== 'string') return false
   return true
 }
