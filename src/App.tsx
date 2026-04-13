@@ -11,6 +11,7 @@ import { DebugPanel } from './components/DebugPanel'
 import { LoadingOverlay } from './components/LoadingOverlay'
 import { SaveDialog } from './components/SaveDialog'
 import { useUserPatchSync } from './state/useUserPatchSync'
+import { useMidiMapSync } from './state/useMidiMapSync'
 import { useStore } from './state/useStore'
 import { useComputerKeyboard } from './input/useComputerKeyboard'
 import { useWebMidi } from './input/useWebMidi'
@@ -23,6 +24,7 @@ export default function App() {
   // Mount the patch sync hook so it pulls/merges on login and pushes on save.
   // Logged-out users see no behaviour change — local store works as before.
   useUserPatchSync()
+  useMidiMapSync()
 
   const engine = useMemo(() => getEngine(), [])
   const catalog = useStore((s) => s.catalog)
