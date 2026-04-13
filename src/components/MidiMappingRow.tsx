@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { MidiSourcePicker } from './MidiSourcePicker'
 import {
   ALL_MOD_TARGETS,
@@ -135,6 +135,9 @@ interface ShapingNumberInputProps {
 
 function ShapingNumberInput({ value, onChange }: ShapingNumberInputProps) {
   const [text, setText] = useState(value.toFixed(2))
+  useEffect(() => {
+    setText(value.toFixed(2))
+  }, [value])
   return (
     <input
       type="number"
