@@ -4,6 +4,18 @@ import { defaultParams } from '../audio/effects'
 import type { PatchSourceTag } from '../audio/AudioEngine'
 import type { PatchManifest, UserPatch } from '../patches/types'
 import { getCatalog, findPatch } from '../patches/catalog'
+import {
+  cloneProfile,
+  defaultProfile,
+  generateProfileId,
+} from './midiMapDefaults'
+import { loadMidiMap, persistMidiMap } from './midiMapPersist'
+import type {
+  MidiDestId,
+  MidiMapping,
+  MidiProfile,
+  ModulatableTarget,
+} from './midiMapTypes'
 
 const FAVOURITES_KEY = 'module:favourites:v1'
 const STATE_KEY = 'module:state:v1'
@@ -157,6 +169,25 @@ interface State {
   deleteUserPatch: (id: string) => void
   setDebugMode: (v: boolean) => void
   toggleDebugMode: () => void
+
+  // ── MIDI map slice ────────────────────────────────────────────────
+  midiMapProfiles: MidiProfile[]
+  midiMapActiveId: string | null
+  midiMapWorking: MidiProfile
+  midiMapDirty: boolean
+
+  setMidiMapping: (destId: MidiDestId, patch: Partial<MidiMapping>) => void
+  setMidiBendRange: (semis: number) => void
+  setMidiTargetBinding: (which: 'mod' | 'at', target: ModulatableTarget) => void
+
+  saveMidiProfile: () => void
+  saveMidiProfileAs: (name: string) => string
+  loadMidiProfile: (id: string) => void
+  deleteMidiProfile: (id: string) => void
+  renameMidiProfile: (id: string, name: string) => void
+
+  resetMidiToDefaults: () => void
+  discardMidiChanges: () => void
 }
 
 const persisted = loadPersisted()
@@ -211,6 +242,19 @@ export const useStore = create<State>((set, get) => ({
   midiConnected: false,
   midiActivity: false,
   debugMode: loadDebug(),
+  ...((): {
+    midiMapProfiles: MidiProfile[]
+    midiMapActiveId: string | null
+    midiMapWorking: MidiProfile
+  } => {
+    const loaded = loadMidiMap()
+    return {
+      midiMapProfiles: loaded.profiles,
+      midiMapActiveId: loaded.activeProfileId,
+      midiMapWorking: loaded.workingProfile,
+    }
+  })(),
+  midiMapDirty: false,
   setPickerOpen: (open) => set({ pickerOpen: open }),
   setLoadingPatchId: (id) => set({ loadingPatchId: id }),
   setLoadingProgress: (p) => set({ loadingProgress: p }),
@@ -323,5 +367,111 @@ export const useStore = create<State>((set, get) => ({
     const next = !get().debugMode
     set({ debugMode: next })
     saveDebug(next)
+  },
+  setMidiMapping: (destId, patch) => {
+    const w = cloneProfile(get().midiMapWorking)
+    w.mappings[destId] = { ...w.mappings[destId], ...patch }
+    set({ midiMapWorking: w, midiMapDirty: true })
+  },
+  setMidiBendRange: (semis) => {
+    const w = cloneProfile(get().midiMapWorking)
+    w.bendRangeSemitones = Math.max(1, Math.min(24, semis))
+    set({ midiMapWorking: w, midiMapDirty: true })
+  },
+  setMidiTargetBinding: (which, target) => {
+    const w = cloneProfile(get().midiMapWorking)
+    if (which === 'mod') w.targets.modTargetParam = target
+    else w.targets.atTargetParam = target
+    set({ midiMapWorking: w, midiMapDirty: true })
+  },
+  saveMidiProfile: () => {
+    const state = get()
+    if (!state.midiMapActiveId) {
+      // No active profile — caller should use saveMidiProfileAs instead.
+      // This branch is a safety net.
+      const id = generateProfileId()
+      const w = cloneProfile(state.midiMapWorking)
+      w.id = id
+      const profiles = [w, ...state.midiMapProfiles]
+      set({ midiMapProfiles: profiles, midiMapActiveId: id, midiMapWorking: cloneProfile(w), midiMapDirty: false })
+      persistMidiMap({ profiles, activeProfileId: id })
+      return
+    }
+    const profiles = state.midiMapProfiles.map((p) =>
+      p.id === state.midiMapActiveId
+        ? { ...cloneProfile(state.midiMapWorking), id: state.midiMapActiveId, name: p.name, createdAt: p.createdAt }
+        : p,
+    )
+    set({ midiMapProfiles: profiles, midiMapDirty: false })
+    persistMidiMap({ profiles, activeProfileId: state.midiMapActiveId })
+  },
+  saveMidiProfileAs: (name) => {
+    const state = get()
+    const id = generateProfileId()
+    const w = cloneProfile(state.midiMapWorking)
+    w.id = id
+    w.name = name.trim() || 'Untitled'
+    w.createdAt = Date.now()
+    const profiles = [w, ...state.midiMapProfiles]
+    set({
+      midiMapProfiles: profiles,
+      midiMapActiveId: id,
+      midiMapWorking: cloneProfile(w),
+      midiMapDirty: false,
+    })
+    persistMidiMap({ profiles, activeProfileId: id })
+    return id
+  },
+  loadMidiProfile: (id) => {
+    const state = get()
+    const target = state.midiMapProfiles.find((p) => p.id === id)
+    if (!target) return
+    set({
+      midiMapActiveId: id,
+      midiMapWorking: cloneProfile(target),
+      midiMapDirty: false,
+    })
+    persistMidiMap({ profiles: state.midiMapProfiles, activeProfileId: id })
+  },
+  deleteMidiProfile: (id) => {
+    const state = get()
+    const profiles = state.midiMapProfiles.filter((p) => p.id !== id)
+    const activeId = state.midiMapActiveId === id ? null : state.midiMapActiveId
+    const working = activeId
+      ? cloneProfile(profiles.find((p) => p.id === activeId)!)
+      : defaultProfile()
+    set({
+      midiMapProfiles: profiles,
+      midiMapActiveId: activeId,
+      midiMapWorking: working,
+      midiMapDirty: false,
+    })
+    persistMidiMap({ profiles, activeProfileId: activeId })
+  },
+  renameMidiProfile: (id, name) => {
+    const state = get()
+    const trimmed = name.trim() || 'Untitled'
+    const profiles = state.midiMapProfiles.map((p) =>
+      p.id === id ? { ...p, name: trimmed } : p,
+    )
+    set({ midiMapProfiles: profiles })
+    persistMidiMap({ profiles, activeProfileId: state.midiMapActiveId })
+  },
+  resetMidiToDefaults: () => {
+    set({
+      midiMapWorking: defaultProfile(),
+      midiMapActiveId: null,
+      midiMapDirty: true,
+    })
+  },
+  discardMidiChanges: () => {
+    const state = get()
+    const target = state.midiMapActiveId
+      ? state.midiMapProfiles.find((p) => p.id === state.midiMapActiveId)
+      : null
+    set({
+      midiMapWorking: target ? cloneProfile(target) : defaultProfile(),
+      midiMapDirty: false,
+    })
   },
 }))
