@@ -1,33 +1,36 @@
 import { useEffect } from 'react'
+import { parseMidi } from './midiParse'
+import { MidiRouter, type EngineControls } from './MidiRouter'
+import { midiRouterRef } from './midiRouterRef'
 import { useStore } from '../state/useStore'
 
-interface WebMidiCallbacks {
-  noteOn: (midi: number, velocity: number) => void
-  noteOff: (midi: number) => void
-}
-
-export function useWebMidi(callbacks: WebMidiCallbacks): void {
+export function useWebMidi(engine: EngineControls): void {
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('requestMIDIAccess' in navigator)) {
       return
     }
+
+    const router = new MidiRouter(engine)
+    midiRouterRef.current = router
+
+    // Seed the router with the current working profile, then subscribe to changes.
+    router.setMap(useStore.getState().midiMapWorking)
+    const unsubStore = useStore.subscribe((state, prev) => {
+      if (state.midiMapWorking !== prev.midiMapWorking) {
+        router.setMap(state.midiMapWorking)
+      }
+    })
+
     let cancelled = false
     let access: MIDIAccess | null = null
     const inputs: MIDIInput[] = []
 
     const handle = (msg: MIDIMessageEvent) => {
       const data = msg.data
-      if (!data || data.length < 1) return
+      if (!data) return
       useStore.getState().flashMidiActivity()
-      const status = data[0] & 0xf0
-      if (status === 0x90) {
-        const midi = data[1]
-        const vel = data[2] ?? 0
-        if (vel === 0) callbacks.noteOff(midi)
-        else callbacks.noteOn(midi, vel)
-      } else if (status === 0x80) {
-        callbacks.noteOff(data[1])
-      }
+      const event = parseMidi(data)
+      if (event) router.handle(event)
     }
 
     const attach = () => {
@@ -55,8 +58,10 @@ export function useWebMidi(callbacks: WebMidiCallbacks): void {
 
     return () => {
       cancelled = true
+      unsubStore()
+      midiRouterRef.current = null
       for (const input of inputs) input.removeEventListener('midimessage', handle as EventListener)
       if (access) access.onstatechange = null
     }
-  }, [callbacks])
+  }, [engine])
 }

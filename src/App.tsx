@@ -182,7 +182,19 @@ export default function App() {
   const noteOff = useCallback((midi: number) => engine.noteOff(midi), [engine])
   const panic = useCallback(() => engine.panic(), [engine])
   useComputerKeyboard({ noteOn, noteOff, panic })
-  useWebMidi(useMemo(() => ({ noteOn, noteOff }), [noteOn, noteOff]))
+
+  const midiControls = useMemo(
+    () => ({
+      noteOn:       (midi: number, vel: number) => engine.noteOn(midi, vel),
+      noteOff:      (midi: number) => engine.noteOff(midi),
+      setSustain:   (held: boolean) => engine.setSustain(held),
+      setMasterMix: (vol: number, exp: number) => engine.setMasterMix(vol, exp),
+      setMasterPan: (p: number) => engine.setMasterPan(p),
+      setFxParam:   setFxParam,
+    }),
+    [engine, setFxParam],
+  )
+  useWebMidi(midiControls)
 
   // Browse hotkey
   useEffect(() => {
