@@ -11,7 +11,6 @@ export interface ActivityRow {
 interface BufferEntry {
   value: number
   peak: number          // raw absolute peak in source units
-  range: number         // for pickWinner: 0..127 or 0..16383
   at: number
 }
 
@@ -40,7 +39,7 @@ export class MidiActivityBuffer {
     const absValue = Math.abs(value)
     const existing = this.state.get(key)
     const peak = existing ? Math.max(absValue, existing.peak) : absValue
-    this.state.set(key, { value, peak, range: peak, at: now })
+    this.state.set(key, { value, peak, at: now })
     this.notify()
   }
 
