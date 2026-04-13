@@ -211,6 +211,11 @@ export class AudioEngine {
   }
   private activeDoubles = new Map<number, number[]>()
 
+  private midiVolume: GainNode | null = null
+  private midiPan: StereoPannerNode | null = null
+  private currentMidiVolume = 1
+  private currentMidiExpression = 1
+
   constructor() {
     installConsoleShim()
     this.context = new AudioContext()
@@ -235,6 +240,22 @@ export class AudioEngine {
       })
       // Confirmation chirp through the FX chain so the user knows audio works.
       this.testTone(0.18, 0.08)
+    }
+    if (this.chain && !this.midiVolume) {
+      this.midiVolume = this.context.createGain()
+      this.midiPan = this.context.createStereoPanner()
+      this.midiVolume.gain.value = 1
+      this.midiPan.pan.value = 0
+      // Reroute: chain.master → midiVolume → midiPan → destination
+      try {
+        this.chain.master.disconnect()
+      } catch {
+        // noop
+      }
+      this.chain.master.connect(this.midiVolume)
+      this.midiVolume.connect(this.midiPan)
+      this.midiPan.connect(this.context.destination)
+      log('midi master nodes inserted')
     }
   }
 
@@ -716,6 +737,28 @@ export class AudioEngine {
       // noop
     }
     this.activeDoubles.clear()
+  }
+
+  setSustain(held: boolean): void {
+    try {
+      this.current?.setCC?.(64, held ? 127 : 0)
+    } catch (err) {
+      log('setSustain threw', err)
+    }
+  }
+
+  setMasterMix(volume: number, expression: number): void {
+    this.currentMidiVolume = Math.max(0, Math.min(1, volume))
+    this.currentMidiExpression = Math.max(0, Math.min(1, expression))
+    if (this.midiVolume) {
+      this.midiVolume.gain.value = this.currentMidiVolume * this.currentMidiExpression
+    }
+  }
+
+  setMasterPan(p: number): void {
+    if (this.midiPan) {
+      this.midiPan.pan.value = Math.max(-1, Math.min(1, p))
+    }
   }
 
   setEffectParam(id: EffectId, paramId: string, value: number): void {

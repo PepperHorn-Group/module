@@ -19,6 +19,8 @@ export interface LoadedInstrument {
   stop(target?: number | string): void
   disconnect(): void
   load: Promise<unknown>
+  /** smplr instances expose this; CustomSampler may not. Optional. */
+  setCC?(cc: number, value: number): void
 }
 
 interface InstantiateOptions {
