@@ -1,5 +1,9 @@
 import type { EffectId } from '../audio/effects'
-import type { MidiMapping, MidiProfile } from '../state/midiMapTypes'
+import type {
+  MidiMapping,
+  MidiProfile,
+  ModulatableTarget,
+} from '../state/midiMapTypes'
 import { ALL_DEST_IDS } from '../state/midiMapTypes'
 import { type ParsedMidi, sourceKey } from './midiParse'
 
@@ -12,6 +16,28 @@ export interface EngineControls {
   setFxParam:   (effectId: EffectId, paramId: string, value: number) => void
 }
 
+interface FxRoute { effectId: EffectId; paramId: string }
+
+const FX_ROUTES: Record<
+  'fxReverbMix' | 'fxDelayMix' | 'fxChorusDepth' | 'fxDistortionAmount',
+  FxRoute
+> = {
+  fxReverbMix:        { effectId: 'reverb',     paramId: 'mix' },
+  fxDelayMix:         { effectId: 'delay',      paramId: 'mix' },
+  fxChorusDepth:      { effectId: 'chorus',     paramId: 'depth' },
+  fxDistortionAmount: { effectId: 'distortion', paramId: 'mix' },
+}
+
+function modTargetRoute(target: ModulatableTarget): FxRoute | 'masterVolume' {
+  switch (target) {
+    case 'masterVolume':       return 'masterVolume'
+    case 'fxReverbMix':        return FX_ROUTES.fxReverbMix
+    case 'fxDelayMix':         return FX_ROUTES.fxDelayMix
+    case 'fxChorusDepth':      return FX_ROUTES.fxChorusDepth
+    case 'fxDistortionAmount': return FX_ROUTES.fxDistortionAmount
+  }
+}
+
 export class MidiRouter {
   private workingMap: MidiProfile | null = null
   private lookupTable: Map<string, MidiMapping[]> = new Map()
@@ -19,6 +45,7 @@ export class MidiRouter {
   private deferredNoteOffs = new Set<number>()
   private currentVolume = 1
   private currentExpression = 1
+  private observers = new Set<(e: ParsedMidi) => void>()
 
   constructor(private engine: EngineControls) {}
 
@@ -43,10 +70,30 @@ export class MidiRouter {
     const key = sourceKey(event)
     if (!key) return
     const matches = this.lookupTable.get(key)
-    if (!matches) return
-    for (const m of matches) {
-      if (!m.enabled) continue
-      this.dispatch(m, event)
+    if (matches) {
+      for (const m of matches) {
+        if (!m.enabled) continue
+        this.dispatch(m, event)
+      }
+    }
+    this.notify(event)
+  }
+
+  addObserver(fn: (e: ParsedMidi) => void): () => void {
+    this.observers.add(fn)
+    return () => {
+      this.observers.delete(fn)
+    }
+  }
+
+  private notify(event: ParsedMidi): void {
+    if (event.kind === 'noteOn' || event.kind === 'noteOff') return
+    for (const fn of this.observers) {
+      try {
+        fn(event)
+      } catch {
+        // noop
+      }
     }
   }
 
@@ -67,13 +114,11 @@ export class MidiRouter {
     }
   }
 
-  /** Convert raw event value to a normalized 0..1 (or -1..+1 for pan). */
   private normalize(m: MidiMapping, event: ParsedMidi): number {
     let raw01 = 0
     if (event.kind === 'cc' || event.kind === 'aftertouch') {
       raw01 = event.value / 127
     } else if (event.kind === 'pitchBend') {
-      // -8192..+8191 → 0..1
       raw01 = (event.value + 8192) / 16383
     }
     if (m.invert) raw01 = 1 - raw01
@@ -98,26 +143,46 @@ export class MidiRouter {
         return
       }
       case 'volume': {
-        const v = this.normalize(m, event)
-        this.currentVolume = v
+        this.currentVolume = this.normalize(m, event)
         this.engine.setMasterMix(this.currentVolume, this.currentExpression)
         return
       }
       case 'expression': {
-        const v = this.normalize(m, event)
-        this.currentExpression = v
+        this.currentExpression = this.normalize(m, event)
         this.engine.setMasterMix(this.currentVolume, this.currentExpression)
         return
       }
       case 'pan': {
         if (event.kind !== 'cc') return
-        // Map 0..127 → -1..+1, with centre at 64 → 0.008 (good enough)
         const p = (event.value - 63.5) / 63.5
-        const clamped = Math.max(-1, Math.min(1, p))
-        this.engine.setMasterPan(clamped)
+        this.engine.setMasterPan(Math.max(-1, Math.min(1, p)))
         return
       }
-      // modTarget / atTarget / fx* — added in next task
+      case 'modTarget':
+      case 'atTarget': {
+        if (!this.workingMap) return
+        const target = m.destId === 'modTarget'
+          ? this.workingMap.targets.modTargetParam
+          : this.workingMap.targets.atTargetParam
+        const route = modTargetRoute(target)
+        const v = this.normalize(m, event)
+        if (route === 'masterVolume') {
+          this.currentVolume = v
+          this.engine.setMasterMix(this.currentVolume, this.currentExpression)
+        } else {
+          this.engine.setFxParam(route.effectId, route.paramId, v)
+        }
+        return
+      }
+      case 'fxReverbMix':
+      case 'fxDelayMix':
+      case 'fxChorusDepth':
+      case 'fxDistortionAmount': {
+        const route = FX_ROUTES[m.destId]
+        const v = this.normalize(m, event)
+        this.engine.setFxParam(route.effectId, route.paramId, v)
+        return
+      }
     }
   }
 }

@@ -142,3 +142,83 @@ describe('MidiRouter — note passthrough', () => {
     expect(engine.noteOff).toHaveBeenCalledWith(60)
   })
 })
+
+describe('MidiRouter — FX dispatch', () => {
+  it('routes a CC mapped directly to fxReverbMix', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    const profile = defaultProfile()
+    profile.mappings.fxReverbMix.source = { kind: 'cc', cc: 20 }
+    profile.mappings.fxReverbMix.enabled = true
+    router.setMap(profile)
+    router.handle({ kind: 'cc', cc: 20, value: 127, channel: 0 })
+    expect(engine.setFxParam).toHaveBeenCalledWith('reverb', 'mix', 1)
+  })
+
+  it('routes mod target (CC 1) to fxChorusDepth by default', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    router.setMap(defaultProfile())
+    router.handle({ kind: 'cc', cc: 1, value: 127, channel: 0 })
+    expect(engine.setFxParam).toHaveBeenCalledWith('chorus', 'depth', 1)
+  })
+
+  it('routes aftertouch target to fxReverbMix by default', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    router.setMap(defaultProfile())
+    router.handle({ kind: 'aftertouch', value: 64, channel: 0 })
+    const last = engine.setFxParam.mock.calls.at(-1)
+    expect(last?.[0]).toBe('reverb')
+    expect(last?.[1]).toBe('mix')
+    expect(last?.[2]).toBeCloseTo(64 / 127, 3)
+  })
+
+  it('honours masterVolume modulation target', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    const profile = defaultProfile()
+    profile.targets.modTargetParam = 'masterVolume'
+    router.setMap(profile)
+    router.handle({ kind: 'cc', cc: 1, value: 127, channel: 0 })
+    expect(engine.setMasterMix).toHaveBeenLastCalledWith(1, 1)
+  })
+})
+
+describe('MidiRouter — observers', () => {
+  it('notifies observers of every parsed event including unmapped CCs', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    router.setMap(defaultProfile())
+    const fn = vi.fn()
+    router.addObserver(fn)
+    router.handle({ kind: 'cc', cc: 99, value: 50, channel: 0 })   // unmapped
+    router.handle({ kind: 'pitchBend', value: 100, channel: 0 })
+    router.handle({ kind: 'aftertouch', value: 80, channel: 0 })
+    expect(fn).toHaveBeenCalledTimes(3)
+  })
+
+  it('does NOT notify observers of note events', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    router.setMap(defaultProfile())
+    const fn = vi.fn()
+    router.addObserver(fn)
+    router.handle({ kind: 'noteOn', midi: 60, vel: 100, channel: 0 })
+    router.handle({ kind: 'noteOff', midi: 60, channel: 0 })
+    expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('removes observers via the returned unsubscribe', () => {
+    const engine = makeMockEngine()
+    const router = new MidiRouter(engine)
+    router.setMap(defaultProfile())
+    const fn = vi.fn()
+    const unsub = router.addObserver(fn)
+    router.handle({ kind: 'cc', cc: 1, value: 50, channel: 0 })
+    expect(fn).toHaveBeenCalledTimes(1)
+    unsub()
+    router.handle({ kind: 'cc', cc: 1, value: 60, channel: 0 })
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
