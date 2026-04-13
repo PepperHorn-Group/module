@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../state/useStore'
 import { ALL_DEST_IDS, type MidiDestId, type MidiSource } from '../state/midiMapTypes'
 import { MidiActivityPanel } from './MidiActivityPanel'
@@ -32,6 +32,7 @@ export function MidiSettingsOverlay({ open, onClose }: MidiSettingsOverlayProps)
   const [pendingAction, setPendingAction] = useState<null | (() => void)>(null)
   const [learning, setLearning] = useState<MidiDestId | null>(null)
   const [learnErrorFor, setLearnErrorFor] = useState<MidiDestId | null>(null)
+  const learnCleanupRef = useRef<(() => void) | null>(null)
 
   const requestClose = () => {
     if (dirty) {
@@ -73,6 +74,14 @@ export function MidiSettingsOverlay({ open, onClose }: MidiSettingsOverlayProps)
     return () => window.removeEventListener('beforeunload', handler)
   }, [dirty])
 
+  // Cancel any pending learn capture if the overlay unmounts mid-learn
+  useEffect(() => {
+    return () => {
+      learnCleanupRef.current?.()
+      learnCleanupRef.current = null
+    }
+  }, [])
+
   const onNagSave = () => {
     saveProfile()
     setNagOpen(false)
@@ -109,11 +118,19 @@ export function MidiSettingsOverlay({ open, onClose }: MidiSettingsOverlayProps)
   }
 
   const startLearn = (destId: MidiDestId) => {
+    // If already learning this row, cancel it.
     if (learning === destId) {
-      // Cancel
+      learnCleanupRef.current?.()
+      learnCleanupRef.current = null
       setLearning(null)
       return
     }
+    // If learning a DIFFERENT row, cancel the previous one first.
+    if (learning !== null) {
+      learnCleanupRef.current?.()
+      learnCleanupRef.current = null
+    }
+
     const router = midiRouterRef.current
     if (!router) return
     setLearning(destId)
@@ -135,6 +152,7 @@ export function MidiSettingsOverlay({ open, onClose }: MidiSettingsOverlayProps)
     })
 
     const timer = window.setTimeout(() => {
+      learnCleanupRef.current = null
       unsub()
       let bestKey: string | null = null
       let bestScore = 0
@@ -147,14 +165,16 @@ export function MidiSettingsOverlay({ open, onClose }: MidiSettingsOverlayProps)
       }
       if (bestKey) {
         const entry = tally.get(bestKey)!
-        const newSource: MidiSource =
-          entry.sample.kind === 'pitchBend'
-            ? { kind: 'pitchBend' }
-            : entry.sample.kind === 'aftertouch'
-              ? { kind: 'aftertouch' }
-              : entry.sample.kind === 'cc'
-                ? { kind: 'cc', cc: entry.sample.cc }
-                : { kind: 'none' }
+        let newSource: MidiSource
+        if (entry.sample.kind === 'cc') {
+          newSource = { kind: 'cc', cc: entry.sample.cc }
+        } else if (entry.sample.kind === 'pitchBend') {
+          newSource = { kind: 'pitchBend' }
+        } else if (entry.sample.kind === 'aftertouch') {
+          newSource = { kind: 'aftertouch' }
+        } else {
+          newSource = { kind: 'none' }   // unreachable — note events filtered above
+        }
         setMapping(destId, { source: newSource, enabled: true })
       } else {
         setLearnErrorFor(destId)
@@ -163,12 +183,11 @@ export function MidiSettingsOverlay({ open, onClose }: MidiSettingsOverlayProps)
       setLearning(null)
     }, LEARN_MS)
 
-    // Stash cleanup on the closure for the cancel branch (re-click)
-    const cleanup = () => {
+    // Store cleanup so cancel-via-second-click works
+    learnCleanupRef.current = () => {
       window.clearTimeout(timer)
       unsub()
     }
-    void cleanup    // suppress unused warning — harmless
   }
 
   if (!open) return null
