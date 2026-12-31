@@ -38,4 +38,4 @@ The GBrain page `gotchas/pnpm-nixpacks-astro-coolify` records strict-resolution 
 
 ## Receiver ack
 
-<!-- The implementer records their understanding here before implementation. -->
+I will migrate the development, CI, release build and Docker workflows to pnpm 10.33.0, audit the imported dependency graph, and compare both package archives and the served app against the pinned npm baseline. I will push this branch and open one draft PR for review.
