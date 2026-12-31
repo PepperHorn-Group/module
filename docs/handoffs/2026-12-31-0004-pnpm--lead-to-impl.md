@@ -7,7 +7,8 @@
 - **Base commit:** `08141a484fc199f6d936506af3669aaec83adc79` · **PR base:** `main`
 - **Port:** 5240
 - **Bulletin:** `docs/handoffs/0004-notes.md` on `main`
-- **Status:** open
+- **Status:** closed
+- **PR:** [#22](https://github.com/PepperHorn-Group/module/pull/22)
 
 ## Goal
 

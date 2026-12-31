@@ -10,6 +10,8 @@
 - **Implementation tested:** `7080e6c4a64e7c277e3ccf1972b5bf7a35d292c3`
 - **Scope and acceptance:** [Dispatch handoff](2026-12-31-0004-pnpm--lead-to-impl.md)
 - **Outcome:** done
+- **Status:** closed
+- **Merged commit:** `636f3544c4d3b4708954e19692b2505b19e8ebe6`
 - **Self-check:** 0 findings on the verified implementation. Ran the orch-review correctness and breakage checklist and the orch-deslop cleanup and verification pass.
 
 ## Proof of done
