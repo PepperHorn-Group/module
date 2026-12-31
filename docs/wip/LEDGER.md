@@ -13,7 +13,7 @@ Next ID: 0005
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0004 | [quick] Move Module to pnpm | dispatched | child 0004-impl-r1 | gated | codex/gpt-6.2-sol | orch/0004-pnpm | | | | | | [handoff](../handoffs/2026-12-31-0004-pnpm--lead-to-impl.md) | 2026-12-31 |
+| 0004 | [quick] Move Module to pnpm | dispatched | child 0004-impl-r1-hoist-correction | gated | codex/gpt-6.2-sol | orch/0004-pnpm | https://github.com/PepperHorn-Group/module/pull/22 | | | | | [handoff](../handoffs/2026-12-31-0004-pnpm--lead-to-impl.md) | 2026-12-31 |
 
 ## Done / closed
 
@@ -56,6 +56,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0004 — Draft PR #22 at 51a56e0c1da4eab14a1f146dad6c14f335bf15d1. Asked the implementer to remove the explicit hoist setting and rerun parity checks before review.
 2026-12-31 0004 blocked→dispatched — Human: "Approve the draft PR work"; "Yes, production rebuild is OK for these docs-only pushes". Implementer codex/gpt-6.2-sol high (OpenAI), task node:delegated-task:command%3Amcp%3A7428bc0a-caba-4088-9aff-66d436578db3%3Adelegate-task%3A0004-impl-r1, thread thread:delegated-task:command%3Amcp%3A7428bc0a-caba-4088-9aff-66d436578db3%3Adelegate-task%3A0004-impl-r1, T3 worktree t3-d99e4e2e-ab7e6d63b1f3dfbd, starting branch t3/0004-move-module-to-pnpm.
 2026-12-31 0004 →blocked — Awaiting confirmation for CI and Docker work and the docs-only push to main.
 2026-11-28 0003 ready→merged→closed — #21 126edda (merge approved via mybuddy relay in Shaun's question dialog); stale local tag keyboard-v0.1.2 deleted
