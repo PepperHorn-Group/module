@@ -1,0 +1,6 @@
+# These packages ship prebuilt binaries for the supported platforms.
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - esbuild
+  - fsevents
+  - sharp

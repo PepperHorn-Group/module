@@ -46,11 +46,14 @@ fixed Distortion → Chorus → Delay → Reverb effects chain.
 
 ## Quick start
 
+Use Node.js 22.12 or newer in the Node 22 line and pnpm 10.33.0.
+
 ```bash
 git clone https://github.com/pepperhorn/module.git
 cd module
-npm install
-npm run dev
+npm install --global pnpm@10.33.0
+pnpm install --frozen-lockfile
+pnpm run dev
 ```
 
 Then open the Network URL Vite prints (e.g. `http://192.168.1.5:5174`) on your
@@ -65,10 +68,12 @@ loads in the same session are instant (LRU cache); subsequent reloads are fast
 ## Checks
 
 ```bash
-npm run typecheck   # tsc --noEmit
-npm test            # vitest run
-npm run build       # tsc -b && vite build
+pnpm run typecheck   # tsc --noEmit
+pnpm test            # vitest run
+pnpm run build       # tsc -b && vite build
 ```
+
+Run a focused check with `pnpm test <pattern>`. A pattern that matches no tests exits with an error.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all three on
 every push to `main` and every pull request, on Node 22 to match the
@@ -122,25 +127,25 @@ production deploy) can serve them locally with zero network round-trip.
 
 ```bash
 # All four electric pianos (340 files, ~12 MB)
-npm run vendor-samples ep:all
+pnpm run vendor-samples ep:all
 
 # Just CP80
-npm run vendor-samples ep:cp80
+pnpm run vendor-samples ep:cp80
 
 # Splendid Grand Piano (large — 720 files, ~140 MB)
-npm run vendor-samples piano:splendid
+pnpm run vendor-samples piano:splendid
 
 # Curated GM groups
-npm run vendor-samples gm:keys gm:bass gm:strings gm:brass gm:guitar
+pnpm run vendor-samples gm:keys gm:bass gm:strings gm:brass gm:guitar
 
 # A specific GM instrument
-npm run vendor-samples gm:acoustic_grand_piano
+pnpm run vendor-samples gm:acoustic_grand_piano
 
 # Everything in GM (~250 MB)
-npm run vendor-samples gm:all
+pnpm run vendor-samples gm:all
 
 # Smolken double bass
-npm run vendor-samples smolken:Arco
+pnpm run vendor-samples smolken:Arco
 ```
 
 The script downloads BOTH `.ogg` and `.m4a` for every sample so the storage
@@ -159,10 +164,10 @@ Two ways to ship the samples with your build:
 **Option A — vendor at build time on your CI/host:**
 
 ```yaml
-# Example: GitHub Actions / Netlify / Vercel build step
-- run: npm install
-- run: npm run vendor-samples ep:all gm:keys piano:splendid
-- run: npm run build
+# Build steps after setting up Node.js and pnpm
+- run: pnpm install --frozen-lockfile
+- run: pnpm run vendor-samples ep:all gm:keys piano:splendid
+- run: pnpm run build
 ```
 
 The vendored files end up under `dist/smplr-samples/` and are served by your

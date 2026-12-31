@@ -22,7 +22,7 @@ try {
   const installed = join(root, 'node_modules/@pepperhorn/keyboard')
   mkdirSync(installed, { recursive: true })
   execFileSync('tar', ['-xzf', join(root, pack[0].filename), '--strip-components=1', '-C', installed])
-  const dependencies = ['react', 'react-dom', 'smplr', 'zustand', 'scheduler']
+  const dependencies = ['react', 'react-dom', 'smplr', 'zustand']
   for (const name of dependencies) {
     symlinkSync(dirname(require.resolve(`${name}/package.json`)), join(root, 'node_modules', name), 'dir')
   }
