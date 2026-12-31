@@ -7,12 +7,13 @@
 > GBrain: the Log line that closes a row ends with `GBrain: <slugs>`, `GBrain: none` (nothing worth keeping) or `GBrain: pending` (unreachable, still to write back).
 > Type: normal items have a spec and plan. Quick items have the title prefix `[quick]` (no spec or plan, a short handoff). PRs adopted by `orch-sweep` have the prefix `[pr]`.
 
-Next ID: 0004
+Next ID: 0005
 
 ## Active
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0004 | [quick] Move Module to pnpm | blocked | human: approve CI and Docker work and docs push | gated | codex/gpt-6.2-sol | orch/0004-pnpm | | | | | | [handoff](../handoffs/2026-12-31-0004-pnpm--lead-to-impl.md) | 2026-12-31 |
 
 ## Done / closed
 
@@ -55,6 +56,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0004 →blocked — Awaiting confirmation for CI and Docker work and the docs-only push to main.
 2026-11-28 0003 ready→merged→closed — #21 126edda (merge approved via mybuddy relay in Shaun's question dialog); stale local tag keyboard-v0.1.2 deleted
 2026-11-28 0003 in-review→ready — r1 approve (opus) @ 8587669, CI green; CI change so merge waits on Shaun
 2026-11-28 0003 dispatched→in-review — PR #21 @ 8587669; review r1 claude-opus-5-5 (high)
