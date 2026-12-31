@@ -53,6 +53,7 @@ Last health scan: never
 
 | ID | Module | Finding | Evidence | PR | Date | Deferred | Status |
 |---|---|---|---|---|---|---|---|
+| 22/R1a-1 | tests | Clarify in the README that pnpm test filters are passed without the npm separator. With the separator, Vitest can run the whole suite and exit successfully for an unmatched filter. | [Review](https://github.com/PepperHorn-Group/module/pull/22#pullrequestreview-6571269527) | #22 | 2026-12-31 | 0 | open |
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
