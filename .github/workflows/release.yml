@@ -16,10 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
           registry-url: https://registry.npmjs.org
 
       # Trusted publishing needs npm >= 11.5.1.
@@ -35,11 +37,11 @@ jobs:
             exit 1
           fi
 
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build:lib
-      - run: npm run verify:lib
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run build:lib
+      - run: pnpm run verify:lib
 
       - name: Publish to npm
         run: npm publish ./packages/sound-module --access public
@@ -51,10 +53,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
           registry-url: https://registry.npmjs.org
 
       - name: Update npm
@@ -69,11 +73,11 @@ jobs:
             exit 1
           fi
 
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build:keyboard
-      - run: npm run verify:keyboard
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm test
+      - run: pnpm run build:keyboard
+      - run: pnpm run verify:keyboard
 
       - name: Publish to npm
         run: npm publish ./packages/keyboard --access public
