@@ -13,12 +13,12 @@ Next ID: 0005
 
 | K | Title | Status | Waiting on | Autonomy | Owner (provider/model) | Branch | PR | Worktree | T3 task/thread | Spec | Plan | Latest handoff | Updated |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0004 | [quick] Move Module to pnpm | ready | human: approve exact-head merge and verify settings | gated | codex/gpt-6.2-sol | orch/0004-pnpm | https://github.com/PepperHorn-Group/module/pull/22 | | | | | [handoff](../handoffs/2026-12-31-0004-pnpm--lead-to-impl.md) | 2026-12-31 |
 
 ## Done / closed
 
 | K | Title | PR | Merged | Notes |
 |---|---|---|---|---|
+| 0004 | [quick] Move Module to pnpm | https://github.com/PepperHorn-Group/module/pull/22 | 2026-12-31 | PR #22 merged as 636f3544c4d3b4708954e19692b2505b19e8ebe6 after exact-head human approval. Candidate and merged main passed the frozen install, typecheck, tests, app build and both package verifiers. GitHub production deployment 8979041780 reports success at the squash SHA. No implementation or review worktree or branch remains. |
 | 0003 | [quick] Keyboard release job (trusted publishing) | https://github.com/pepperhorn/module/pull/21 | 2026-11-28 126edda | review r1 approve (opus) @ 8587669; keyboard-v* tags publish via OIDC; first live run untested |
 | 0002 | [quick] Bump @pepperhorn/keyboard to 0.1.1 | https://github.com/pepperhorn/module/pull/20 | 2026-11-28 8e46c96 | review r1 approve (opus) @ d9f7fa8; 0.1.0 was already live; Shaun chose to publish 0.1.1 anyway |
 | 0001-t5 | Keyboard T5: drawers, MIDI, responsive | https://github.com/pepperhorn/module/pull/19 | 2026-11-27 68fa3cd | review r1 changes-requested, r2 approve (opus) @ 881d692; keys keep drawers open (Shaun) |
@@ -57,6 +57,7 @@ Last health scan: never
 
 ## Log
 <!-- One line per status change, newest first: YYYY-MM-DD NNNN old→new — note -->
+2026-12-31 0004 ready→closed — PR #22 merged as 636f3544c4d3b4708954e19692b2505b19e8ebe6 after exact-head human approval. Candidate and merged main passed the frozen install, typecheck, tests, app build and both package verifiers. GitHub production deployment 8979041780 reports success at the squash SHA. No implementation or review worktree or branch remains. GBrain: module/pnpm-migration
 2026-12-31 0004 in-review→ready — Gate requires human approval at cd01b7bf2b4070f3ceb42ce5831fc4a6abcd009d. Review approved, both CI jobs pass, optional Proof skipped. Confirm deploy behavior, required checks and verification before merging.
 2026-12-31 0004 — review: round=1 seat=a coverage=full, thread thread:delegated-task:command%3Amcp%3A7428bc0a-caba-4088-9aff-66d436578db3%3Adelegate-task%3A0004-review-r1-a, Anthropic, sha=cd01b7bf2b4070f3ceb42ce5831fc4a6abcd009d, https://github.com/PepperHorn-Group/module/pull/22#pullrequestreview-6571269527
 2026-12-31 0004 dispatched→in-review — PR #22 head cd01b7bf2b4070f3ceb42ce5831fc4a6abcd009d. Standard review, 62 counted lines, 0 assumptions. Review task node:delegated-task:command%3Amcp%3A7428bc0a-caba-4088-9aff-66d436578db3%3Adelegate-task%3A0004-review-r1-a, thread thread:delegated-task:command%3Amcp%3A7428bc0a-caba-4088-9aff-66d436578db3%3Adelegate-task%3A0004-review-r1-a, claude-sonnet-5-6 high (Anthropic), worktree t3-a3b36fbd-24eae7aedb2dab24, starting branch t3/0004-review-module-pnpm-migration.
