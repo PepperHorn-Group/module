@@ -1,5 +1,3 @@
-hoist: false
-
 # These packages ship prebuilt binaries for the supported platforms.
 ignoredBuiltDependencies:
   - '@parcel/watcher'
